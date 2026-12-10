@@ -27,8 +27,12 @@ fn run_touchhle(args: Vec<String>) -> i32 {
         touchHLE::main(args.into_iter())
     }));
 
+    // HyperHLE-Reborn's entry point reports how the guest app ended (or None
+    // if it simply returned to the picker) instead of returning unit. The host
+    // only distinguishes success from failure, so any termination counts as a
+    // clean run.
     match outcome {
-        Ok(Ok(())) => 0,
+        Ok(Ok(_)) => 0,
         Ok(Err(error)) => {
             eprintln!("touchHLE failed: {error}");
             1

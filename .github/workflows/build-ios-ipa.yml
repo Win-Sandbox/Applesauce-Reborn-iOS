@@ -106,6 +106,17 @@ jobs:
           rm -rf vendor/boost
           mv vendor/boost_1_81_0 vendor/boost
 
+      - name: Cache build outputs
+        # Speeds up re-runs while a build is being fixed; the restore-keys pick
+        # the newest previous run's build/ trees.
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/sdl-shared-iphoneos
+            build/rust-ios-native
+          key: ios-build-${{ github.run_id }}
+          restore-keys: ios-build-
+
       - name: Cache cargo registry
         uses: actions/cache@v4
         with:

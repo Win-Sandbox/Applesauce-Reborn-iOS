@@ -43,8 +43,18 @@ CMAKE_GENERATOR=Ninja
 CMAKE="$ROOT/scripts/cmake-ios.sh"
 DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 IPHONEOS_DEPLOYMENT_TARGET=15.0
+# The fmt bundled with this repository's dynarmic (v10.1) breaks under newer
+# AppleClang, which rejects its consteval constructor; predefining FMT_CONSTEVAL
+# makes fmt fall back to runtime format-string checking. The second core ships a
+# newer fmt that defines the macro itself and makes a redefinition fatal, so the
+# define is only applied to this repository's own core.
+if [ "$CORE_REPO" = "$REPO" ]; then
+    FMT_CONSTEVAL_FLAG="-DFMT_CONSTEVAL="
+else
+    FMT_CONSTEVAL_FLAG=
+fi
 CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
-CXXFLAGS="${CXXFLAGS:-} -DFMT_CONSTEVAL= -ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
+CXXFLAGS="${CXXFLAGS:-} ${FMT_CONSTEVAL_FLAG:+$FMT_CONSTEVAL_FLAG }-ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
 
 # The core is a dylib that links against the shared SDL2 embedded in the app
 # bundle (see build-sdl-shared.sh), not against a private static copy.

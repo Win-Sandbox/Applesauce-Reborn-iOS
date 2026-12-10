@@ -61,6 +61,30 @@ jobs:
           fi
           command -v ldid && ldid -v | head -1 || true
 
+      - name: Verify / repair vendor tree
+        # actions/checkout's recursive submodule update does not always bring in
+        # the SDL copy nested under vendor/rust-sdl2/sdl2-sys, and a missing one
+        # only shows up three steps later as "source directory does not exist".
+        run: |
+          set -eu
+          git submodule sync --recursive
+          git submodule status --recursive || true
+          if [ ! -f vendor/rust-sdl2/sdl2-sys/SDL/CMakeLists.txt ]; then
+            echo "nested SDL2 is missing, checking it out again"
+            rm -rf vendor/rust-sdl2/sdl2-sys/SDL
+            if ! git -C vendor/rust-sdl2 submodule update --init --recursive sdl2-sys/SDL; then
+              echo "submodule update failed, cloning the fork directly"
+              git clone https://github.com/johnny901901901/SDL.git \
+                vendor/rust-sdl2/sdl2-sys/SDL
+              git -C vendor/rust-sdl2/sdl2-sys/SDL checkout -q 043ddb7af6555f0765ea30845855fa932ac7ab98
+            fi
+          fi
+          for d in vendor/stb vendor/dynarmic vendor/openal-soft vendor/SDL \
+                   vendor/libxml2 vendor/rust-sdl2 vendor/rust-sdl2/sdl2-sys/SDL; do
+            if [ -d "$d" ]; then echo "ok      $d"; else echo "MISSING $d"; fi
+          done
+          test -f vendor/rust-sdl2/sdl2-sys/SDL/CMakeLists.txt
+
       - name: Add Rust iOS target
         run: rustup target add aarch64-apple-ios
 

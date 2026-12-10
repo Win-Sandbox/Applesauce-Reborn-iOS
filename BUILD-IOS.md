@@ -5,8 +5,7 @@
 ## 怎么跑
 
 1. 打开仓库 **Actions** 页 → 左侧 **Build iOS IPA** → 右侧 **Run workflow**。
-2. `trollstore_builds` 默认勾选：会额外产出两个 TrollStore 假签名包（只影响是否多打两个包，不影响主包）。
-3. 等 30–60 分钟，进这次 run 的 **Artifacts** 下载 `Applesauce-iOS-ipa`。
+2. 等 20–40 分钟（第二次起有缓存会快很多），进这次 run 的 **Artifacts** 下载 `Applesauce-iOS-ipa`。
 
 推一个 `v*` 标签（例如 `git tag v0.4.1 && git push origin v0.4.1`）时，除了 Artifacts，还会把这些 IPA 直接挂到 GitHub Release 上。
 
@@ -14,9 +13,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `Applesauce-iOS-unsigned.ipa` | iOS 17.4+，装好后用 StikDebug 的闪电按钮开 JIT |
-| `Applesauce-iOS-trollstore.ipa` | iOS 15.0–17.0 + TrollStore，每次启动前在 TrollStore 里 **Enable JIT** |
-| `Applesauce-iOS-trollstore-permanent-jit.ipa` | iOS 15.0–17.0 + TrollStore + A11 及更老芯片，JIT 常开 |
+| `Applesauce-iOS-unsigned.ipa` | 未签名包，用 AltStore / Sideloadly / Sidestore 自签安装；iOS 17.4+ 装好后用 StikDebug 的闪电按钮开 JIT |
+| `Applesauce-iOS-unsigned.ipa.sha256` | 上面那个包的校验和 |
 
 每个包旁边都有一份 `.sha256`。`platform/ios/scripts/verify-ipa.sh` 在打包后会校验每个包的结构、架构和 entitlements，校验失败会让这次 run 直接失败，所以能下载到手上的包都是验过的。
 
@@ -31,6 +29,8 @@
 5. `build-rust.sh aarch64-apple-ios Release` — 模拟器内核编成 dylib
 6. `build-host.sh iphoneos Release` — Xcode 编宿主 App（`CODE_SIGNING_ALLOWED=NO`）
 7. `package-ipa.sh` + `verify-ipa.sh` — 装包、校验、出校验和
+
+只出未签名包。TrollStore 假签名包（`--trollstore` / `--trollstore-permanent-jit`）这套流程不再产出，需要时在本地跑 `package-ipa.sh` 的对应参数即可。
 
 ## 已知需要盯的地方
 

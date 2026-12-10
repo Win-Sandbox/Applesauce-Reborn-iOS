@@ -132,6 +132,25 @@ jobs:
       - name: Build emulator core (aarch64-apple-ios, Release)
         run: sh platform/ios/scripts/build-rust.sh aarch64-apple-ios Release
 
+      - name: Fetch runtime resources (fonts + legacy dylibs)
+        # The Xcode project copies touchHLE_fonts/ and touchHLE_dylibs/ into the
+        # app bundle, and both are runtime requirements. They are not in this
+        # archive (38MB of binaries), so take them from the upstream Applesauce
+        # repository with a sparse checkout instead of vendoring them here.
+        run: |
+          set -eu
+          UPSTREAM="$RUNNER_TEMP/applesauce-upstream"
+          rm -rf "$UPSTREAM"
+          git clone --quiet --depth 1 --filter=blob:none --no-checkout \
+            --branch ios-host https://github.com/0xjohnnydev/Applesauce.git "$UPSTREAM"
+          git -C "$UPSTREAM" sparse-checkout init --cone
+          git -C "$UPSTREAM" sparse-checkout set touchHLE_fonts touchHLE_dylibs
+          git -C "$UPSTREAM" checkout --quiet
+          rm -rf touchHLE_fonts touchHLE_dylibs
+          cp -R "$UPSTREAM/touchHLE_fonts" "$UPSTREAM/touchHLE_dylibs" .
+          ls touchHLE_fonts | head -3
+          ls touchHLE_dylibs | head -3
+
       - name: Build host app (iphoneos, Release)
         run: sh platform/ios/scripts/build-host.sh iphoneos Release
 

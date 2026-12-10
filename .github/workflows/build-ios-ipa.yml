@@ -148,6 +148,7 @@ jobs:
           git -C "$UPSTREAM" checkout --quiet
           rm -rf touchHLE_fonts touchHLE_dylibs
           cp -R "$UPSTREAM/touchHLE_fonts" "$UPSTREAM/touchHLE_dylibs" .
+          mkdir -p touchHLE_apps
           ls touchHLE_fonts | head -3
           ls touchHLE_dylibs | head -3
 

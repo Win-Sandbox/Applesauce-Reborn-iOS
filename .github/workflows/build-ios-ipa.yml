@@ -21,8 +21,8 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # build-rust.sh looks for <TOUCHHLE_BOOST_ROOT>/boost
-  TOUCHHLE_BOOST_ROOT: ${{ github.workspace }}/vendor
+  # Boost include root: the headers live at <TOUCHHLE_BOOST_ROOT>/boost/
+  TOUCHHLE_BOOST_ROOT: ${{ github.workspace }}/vendor/boost
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

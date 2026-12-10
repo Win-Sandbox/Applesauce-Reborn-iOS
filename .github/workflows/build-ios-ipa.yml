@@ -41,6 +41,18 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Select the newest Xcode
+        # The macOS images ship several Xcodes; the host app uses iOS 26 APIs
+        # (UIButton.Configuration.glass), so the newest SDK is the one to use.
+        run: |
+          set -eu
+          ls -d /Applications/Xcode*.app
+          latest=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Selecting $latest"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+          xcodebuild -showsdks | sed -n '1,20p'
+
       - name: Show toolchain
         run: |
           set -eu

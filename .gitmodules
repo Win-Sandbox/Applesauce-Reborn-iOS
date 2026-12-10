@@ -1,0 +1,18 @@
+[submodule "vendor/stb"]
+	path = vendor/stb
+	url = https://github.com/nothings/stb.git
+[submodule "vendor/dynarmic"]
+	path = vendor/dynarmic
+	url = https://github.com/johnny901901901/dynarmic.git
+[submodule "vendor/openal-soft"]
+	path = vendor/openal-soft
+	url = https://github.com/kcat/openal-soft.git
+[submodule "vendor/SDL"]
+	path = vendor/SDL
+	url = https://github.com/libsdl-org/SDL.git
+[submodule "vendor/libxml2"]
+	path = vendor/libxml2
+	url = https://github.com/GNOME/libxml2.git
+[submodule "vendor/rust-sdl2"]
+	path = vendor/rust-sdl2
+	url = https://github.com/johnny901901901/rust-sdl2.git

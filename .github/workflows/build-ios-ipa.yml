@@ -1,0 +1,141 @@
+name: Build iOS IPA
+
+# Builds the unsigned (and optionally TrollStore-fakesigned) iOS IPAs on a
+# macOS runner with Xcode. No Apple developer account, certificates or
+# provisioning profiles are needed: the output is unsigned, and AltStore /
+# Sideloadly / StikDebug sign it on the device side.
+#
+# Trigger it from the Actions tab ("Run workflow"), or push a tag like v0.4.1
+# to also publish a GitHub Release with the IPAs attached.
+
+on:
+  workflow_dispatch:
+    inputs:
+      trollstore_builds:
+        description: "Also build the TrollStore fakesigned IPAs"
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "v*"
+
+env:
+  CARGO_TERM_COLOR: always
+  # build-rust.sh looks for <TOUCHHLE_BOOST_ROOT>/boost
+  TOUCHHLE_BOOST_ROOT: ${{ github.workspace }}/vendor
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build IPA (iphoneos arm64)
+    runs-on: macos-15
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Show toolchain
+        run: |
+          set -eu
+          xcodebuild -version
+          echo "iPhoneOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          rustc -V
+          cargo -V
+          cmake --version | head -1
+          ninja --version
+
+      - name: Install build tools
+        run: |
+          set -eu
+          # cmake and ninja ship with the macOS images; ldid is only needed for
+          # the TrollStore fakesigned builds.
+          if ! command -v ldid >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ldid
+          fi
+          command -v ldid && ldid -v | head -1 || true
+
+      - name: Add Rust iOS target
+        run: rustup target add aarch64-apple-ios
+
+      - name: Cache Boost headers
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: vendor/boost
+          key: boost-1.81.0-macos
+
+      - name: Fetch Boost headers
+        if: steps.cache-boost.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          curl -fsSL --retry 5 --retry-delay 3 -o "$RUNNER_TEMP/boost.tar.gz" \
+            https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz
+          mkdir -p vendor
+          tar xzf "$RUNNER_TEMP/boost.tar.gz" -C vendor
+          rm -rf vendor/boost
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Build shared SDL2 (iphoneos)
+        run: sh platform/ios/scripts/build-sdl-shared.sh iphoneos
+
+      - name: Build emulator core (aarch64-apple-ios, Release)
+        run: sh platform/ios/scripts/build-rust.sh aarch64-apple-ios Release
+
+      - name: Build host app (iphoneos, Release)
+        run: sh platform/ios/scripts/build-host.sh iphoneos Release
+
+      - name: Package unsigned IPA
+        run: |
+          set -eu
+          sh platform/ios/scripts/package-ipa.sh
+          sh platform/ios/scripts/verify-ipa.sh
+
+      - name: Package TrollStore IPAs
+        if: ${{ inputs.trollstore_builds || github.event_name == 'push' }}
+        run: |
+          set -eu
+          sh platform/ios/scripts/package-ipa.sh --trollstore
+          sh platform/ios/scripts/verify-ipa.sh --trollstore
+          # dynamic-codesigning build is for A11 and older only.
+          sh platform/ios/scripts/package-ipa.sh --trollstore-permanent-jit
+          sh platform/ios/scripts/verify-ipa.sh --trollstore-permanent-jit
+
+      - name: Collect artifacts
+        run: |
+          set -eu
+          ls -lh dist/
+          mkdir -p out
+          cp dist/*.ipa dist/*.sha256 out/ 2>/dev/null || cp dist/*.ipa out/
+          ( cd out && ls -l )
+
+      - name: Upload IPA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Applesauce-iOS-ipa
+          path: out/*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Attach IPAs to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+          fail_on_unmatched_files: false

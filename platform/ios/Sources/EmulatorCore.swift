@@ -21,8 +21,8 @@ enum CoreKind: String, CaseIterable, Identifiable {
 
     var version: String {
         switch self {
-        case .hyperHLE: return "v1.0.6"
-        case .touchHLE: return "0.2.3"
+        case .hyperHLE: return "Reborn"
+        case .touchHLE: return "0.3.0"
         }
     }
 
@@ -31,7 +31,7 @@ enum CoreKind: String, CaseIterable, Identifiable {
         case .hyperHLE:
             return "A fork of touchHLE that runs more games."
         case .touchHLE:
-            return "The original emulator. Worth trying if a game misbehaves on HyperHLE."
+            return "Upstream touchHLE 0.3.0. Worth trying if a game misbehaves on HyperHLE."
         }
     }
 

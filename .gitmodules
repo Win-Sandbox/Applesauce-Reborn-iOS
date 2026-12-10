@@ -16,3 +16,6 @@
 [submodule "vendor/rust-sdl2"]
 	path = vendor/rust-sdl2
 	url = https://github.com/johnny901901901/rust-sdl2.git
+[submodule "cores/touchhle"]
+	path = cores/touchhle
+	url = https://github.com/Win-Sandbox/touchHLE-iOS-core.git

@@ -86,10 +86,13 @@ jobs:
             fi
           fi
           for d in vendor/stb vendor/dynarmic vendor/openal-soft vendor/SDL \
-                   vendor/libxml2 vendor/rust-sdl2 vendor/rust-sdl2/sdl2-sys/SDL; do
+                   vendor/libxml2 vendor/rust-sdl2 vendor/rust-sdl2/sdl2-sys/SDL \
+                   cores/touchhle/vendor/dynarmic \
+                   cores/touchhle/vendor/rust-sdl2/sdl2-sys/SDL; do
             if [ -d "$d" ]; then echo "ok      $d"; else echo "MISSING $d"; fi
           done
           test -f vendor/rust-sdl2/sdl2-sys/SDL/CMakeLists.txt
+          test -f cores/touchhle/platform/ios/rust-entry/Cargo.toml
 
       - name: Add Rust iOS target
         run: rustup target add aarch64-apple-ios
@@ -120,6 +123,7 @@ jobs:
           path: |
             build/sdl-shared-iphoneos
             build/rust-ios-native
+            cores/touchhle/build/rust-ios-native
           key: ios-build-v2-${{ github.run_id }}
           restore-keys: ios-build-v2-
 
@@ -158,8 +162,17 @@ jobs:
           ls touchHLE_fonts | head -3
           ls touchHLE_dylibs | head -3
 
-      - name: Build host app (iphoneos, Release)
-        run: sh platform/ios/scripts/build-host.sh iphoneos Release
+      - name: Build host app with both cores (iphoneos, Release)
+        # build-host.sh builds this repository's core (HyperHLE-Reborn) and,
+        # when TOUCHHLE_CORE_REPO is set, the touchHLE core as well; both dylibs
+        # land in the app bundle's Frameworks folder.
+        env:
+          TOUCHHLE_CORE_REPO: ${{ github.workspace }}/cores/touchhle
+        run: |
+          set -eu
+          test -f cores/touchhle/Cargo.toml
+          sh platform/ios/scripts/build-host.sh iphoneos Release
+          ls -l build/rust-ios-native/aarch64-apple-ios/release/*.dylib
 
       - name: Package unsigned IPA
         run: |

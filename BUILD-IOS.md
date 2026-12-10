@@ -2,6 +2,15 @@
 
 这个仓库可以直接在 GitHub 的 macOS runner 上编译出 iOS 用的 `.ipa`，不需要你自己的 Mac，也不需要 Apple 开发者账号、证书或描述文件 —— 产物是**未签名**的，装机时由 AltStore / Sideloadly / StikDebug 在设备侧签名。
 
+包里带两个模拟器内核，游戏设置里可以逐个切换：
+
+| 内核 | 来源 | dylib |
+| --- | --- | --- |
+| HyperHLE（Reborn trunk） | 本仓库的 `src/` | `libhyperhle_core.dylib` |
+| touchHLE 0.3.0 | 子模块 [`cores/touchhle`](https://github.com/Win-Sandbox/touchHLE-iOS-core)，upstream trunk + iOS 补丁 | `libtouchhle_core.dylib` |
+
+两个内核都是各自上游的最新代码，iOS 适配层（动态 SDL、`touchhle_ios_*` 导出、按内核分文件读取默认选项）是我在 `touchHLE-iOS-core` 里合成的，补丁清单见该仓库的 `README-IOS.md`。
+
 ## 怎么跑
 
 1. 打开仓库 **Actions** 页 → 左侧 **Build iOS IPA** → 右侧 **Run workflow**。
@@ -26,8 +35,8 @@
 2. 装 `ldid`（只给 TrollStore 包假签名用），`rustup target add aarch64-apple-ios`
 3. 下载并缓存 Boost 1.81.0 头文件
 4. `build-sdl-shared.sh iphoneos` — SDL2 编成共享库
-5. `build-rust.sh aarch64-apple-ios Release` — 模拟器内核编成 dylib
-6. `build-host.sh iphoneos Release` — Xcode 编宿主 App（`CODE_SIGNING_ALLOWED=NO`）
+5. `build-rust.sh aarch64-apple-ios Release` — 本仓库的 HyperHLE 内核编成 dylib
+6. `build-host.sh iphoneos Release` — 先编本仓库内核，再按 `TOUCHHLE_CORE_REPO=cores/touchhle` 编 touchHLE 内核，然后 Xcode 编宿主 App（`CODE_SIGNING_ALLOWED=NO`）
 7. `package-ipa.sh` + `verify-ipa.sh` — 装包、校验、出校验和
 
 只出未签名包。TrollStore 假签名包（`--trollstore` / `--trollstore-permanent-jit`）这套流程不再产出，需要时在本地跑 `package-ipa.sh` 的对应参数即可。

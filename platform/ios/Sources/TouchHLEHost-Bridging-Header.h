@@ -11,6 +11,11 @@ bool touchhle_ios_jit_available(void);
 // time the app starts as a new process; the entitlement does not.
 bool touchhle_ios_jit_is_from_debugger(void);
 
+// Whether executable memory can actually be produced. A debugger can be
+// attached (so touchhle_ios_jit_available() is true) without its JIT being
+// enabled for this process, and starting a game in that state kills the app.
+bool touchhle_ios_jit_usable(void);
+
 // The emulator core lives in a dylib that the app loads at runtime (see
 // EmulatorCore.swift), so its entry points are found with dlsym rather than
 // declared here. Only the SDL shim below is part of the app binary.

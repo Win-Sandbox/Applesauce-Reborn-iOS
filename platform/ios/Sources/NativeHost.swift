@@ -384,7 +384,7 @@ private final class GameLibrary: ObservableObject {
                 TouchHLENativeHost.restoreHostWindow()
                 self.isLaunching = false
                 if result != 0 {
-                    self.launchError = "\(core.kind.displayName) could not start this game. The diagnostic log has been saved in Files."
+                    self.launchError = "\(core.kind.displayName) could not start this game. The diagnostic log (touchhle-host.log) is in the app\u{2019}s Documents folder in Files. If it mentions JIT, attach StikDebug with the bolt button and start the game again."
                 }
             }
         }
